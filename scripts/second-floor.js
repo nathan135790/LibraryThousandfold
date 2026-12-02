@@ -120,7 +120,7 @@ async function importAll() {
   }else ui.notifications.info("Thousandfold: second floor and encounter content imported. Existing scene edits preserved.");
   return scene;
 }
-const destinations={main_stair:{f1:[3958,4725],f2:[4010,3797]},book_elevator:{f1:[3125,4710],f2:[3125,3876]},staff_spiral:{f1:[4932,4710],f2:[4948,3876]}};
+const destinations={main_stair:{f1:[3958,4725],f2:[4011,3889]},book_elevator:{f1:[3125,4710],f2:[3101,3820]},staff_spiral:{f1:[4932,4710],f2:[4947,3820]}};
 export async function travelLibrary(route) {
   gm(); const current=canvas.scene, direction=source(current,F1)?"f2":source(current,F2)?"f1":null;
   if (!direction || !destinations[route]) throw new Error("Select an atrium floor and a valid route.");

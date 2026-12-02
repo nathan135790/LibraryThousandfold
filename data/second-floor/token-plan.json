@@ -2,71 +2,71 @@
   {
     "source": "f2-female-scholar-guard",
     "position": [
-      2396,
-      1556
+      2255,
+      1569
     ]
   },
   {
     "source": "f2-male-scholar-guard",
     "position": [
-      5599,
-      1556
+      5718,
+      1569
     ]
   },
   {
     "source": "f2-restricted-archivist",
     "position": [
-      2161,
-      1187
+      2154,
+      1149
     ]
   },
   {
     "source": "f2-temporal-researcher",
     "position": [
-      3667,
-      1150
+      3670,
+      1123
     ]
   },
   {
     "source": "f2-artifact-curator",
     "position": [
-      885,
-      2463
+      899,
+      2607
     ]
   },
   {
     "source": "f2-mirror-supervisor",
     "position": [
-      6771,
-      3148
+      6915,
+      3245
     ]
   },
   {
     "source": "f2-arcane-researcher",
     "position": [
-      1510,
-      4140
+      1601,
+      4203
     ]
   },
   {
     "source": "f2-junior-scholar",
     "position": [
-      6911,
-      4261
+      6973,
+      4315
     ]
   },
   {
     "source": "f2-male-librarian",
     "position": [
-      3490,
-      3691
+      3537,
+      3719
     ]
   },
   {
     "source": "f2-female-librarian",
     "position": [
-      4453,
-      3691
+      4505,
+      3719
     ]
   }
 ]

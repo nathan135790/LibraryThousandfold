@@ -178,3 +178,17 @@ The report is session-local; incomplete imports remain eligible for retry on rel
 ## v1.5.2 — NPC token size compatibility
 
 Corrects the Hungry Book's invalid D&D 5e actor size key `small` to `sm`. D&D 5e uses abbreviated actor size keys when looking up token dimensions; the invalid key can cause `_preCreate` to throw while reading `token`. Added a regression test for every second-floor actor size. Retains v1.5.1 scene-first import and recovery. Update from Foundry Setup, stop/relaunch the world and hard-refresh the browser if old functions remain loaded. Check `game.modules.get("library-thousandfold")?.version` and `typeof LibraryThousandfold.importSecondFloorScene` before retrying. Live Foundry confirmation remains pending; no actor stats or existing world documents are changed by this source fix.
+
+## v1.5.3 — Approved unlabeled second-floor battlemap
+
+Replaces the labeled second-floor concept with the approved unlabeled artwork, resampled from 1526 × 1030 to **8000 × 5400 WebP** (Lanczos, quality 78; upscale rather than newly rendered native 8K detail). Both scene dimensions and grid (80 × 54, 100 px / 5 ft) remain unchanged. Visually adjusted wall/door and furniture collisions, lighting, staff spawn points and stair/lift/spiral landing positions. Existing actor/item data, first floor and Oswald mechanics are unchanged.
+
+New imports use the revised scene immediately. An existing F2 scene prompts the GM on load to upgrade in place if its walls and lights still match the old module geometry (door open/closed state does not count as a geometry edit). The upgrade creates a non-navigation backup scene and preserves existing token positions, scene ID, unrelated data and matching named door states. Custom artwork/dimensions block automatic migration. If walls or lights have been customized, automatic migration leaves the old scene untouched; choose a manual approach:
+
+```js
+await LibraryThousandfold.upgradeSecondFloorMap() // normal safe update
+await LibraryThousandfold.upgradeSecondFloorMap({artOnly:true}) // keep current walls/lights; review alignment
+await LibraryThousandfold.upgradeSecondFloorMap({forceGeometry:true}) // explicitly replace all walls/lights after backup/confirmation
+```
+
+The migration can be retried if declined. Existing tokens are not repositioned; inspect NPC positions, doorways and floor transitions. New placements are used only for new/missing staff tokens. Wall alignment is visually estimated, not live-tested. High-resolution image assembled and checksum-verified by CI before packaging. The old image remains in the module for backups.

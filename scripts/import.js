@@ -1,6 +1,8 @@
 import { expandSceneGeometry } from "./scene-scale.mjs";
 import { importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor } from "./second-floor.js";
 
+import { upgradeSecondFloorMap, promptSecondFloorMapUpgrade } from "./second-floor-map.js";
+
 const MODULE = "library-thousandfold";
 const DATA = `modules/${MODULE}/data`;
 
@@ -247,7 +249,7 @@ async function updateItemIcons() {
   return modified;
 }
 
-globalThis.LibraryThousandfold = Object.assign(globalThis.LibraryThousandfold ?? {}, {importContent, importOswald, importInterior, importExpandedInterior, importAtriumFirstFloor, updateItemIcons, importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor});
+globalThis.LibraryThousandfold = Object.assign(globalThis.LibraryThousandfold ?? {}, {importContent, importOswald, importInterior, importExpandedInterior, importAtriumFirstFloor, updateItemIcons, importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor, upgradeSecondFloorMap});
 
 Hooks.once("ready", async () => {
   if (!game.user?.isGM || game.system.id !== "dnd5e") return;
@@ -260,6 +262,7 @@ Hooks.once("ready", async () => {
   const upper = game.scenes.find(scene => hasSource(scene, "grand-library-second-floor"));
   const hasUpper = !!upper;
   const upperComplete = hasUpper && upper.getFlag(MODULE,"f2ImportComplete") === true;
+  await promptSecondFloorMapUpgrade();
   if (hasGate && hasOswald && hasAtrium && upperComplete) return;
   const prompt = "<p>Import missing Library of the Thousandfold atrium floors, second-floor encounters, actors, items and GM tools?</p><p>Existing scenes and actors will be preserved. Stair travel is GM-controlled.</p>";
   const accepted = await Dialog.confirm({

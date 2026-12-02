@@ -23,12 +23,33 @@ jobs:
       - name: Check out module sources
         uses: actions/checkout@v4
 
+      - name: Assemble approved second-floor map if transfer fragments exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          parts = sorted(Path('assets/maps/.f2-transfer').glob('*.bin'))
+          output = Path('assets/maps/grand-library-second-floor-unlabeled.webp')
+          if parts:
+              if len(parts) != 9:
+                  raise SystemExit('Incomplete second-floor image transfer')
+              raw = b''.join(p.read_bytes() for p in parts)
+              if hashlib.sha256(raw).hexdigest() != '3356ba7a4b30ea1506f10578c2c65280cc7cb50c5cfb2f58f5504c2d26aab298':
+                  raise SystemExit('Second-floor map checksum mismatch')
+              output.write_bytes(raw)
+              for part in parts:
+                  part.unlink()
+          if not output.is_file() or hashlib.sha256(output.read_bytes()).hexdigest() != '3356ba7a4b30ea1506f10578c2c65280cc7cb50c5cfb2f58f5504c2d26aab298':
+              raise SystemExit('Approved second-floor map missing or corrupt')
+          PY
+
       - name: Check JavaScript syntax
         run: |
           cp scripts/temporal.js /tmp/temporal-controller.mjs
           node --check /tmp/temporal-controller.mjs
           node --check scripts/import.js
           node --check scripts/second-floor.js
+          node --check scripts/second-floor-map.js
           node --check scripts/temporal-rules.mjs
 
       - name: Test Temporal Strain rules
@@ -86,7 +107,7 @@ jobs:
       - name: Commit updated ZIP to repository
         shell: bash
         run: |
-          git add -- dist/library-thousandfold.zip
+          git add -A -- assets/maps dist/library-thousandfold.zip
           if git diff --cached --quiet; then
             echo 'Module ZIP is already up to date.'
             exit 0
