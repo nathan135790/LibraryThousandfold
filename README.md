@@ -192,3 +192,11 @@ await LibraryThousandfold.upgradeSecondFloorMap({forceGeometry:true}) // explici
 ```
 
 The migration can be retried if declined. Existing tokens are not repositioned; inspect NPC positions, doorways and floor transitions. New placements are used only for new/missing staff tokens. Wall alignment is visually estimated, not live-tested. High-resolution image assembled and checksum-verified by CI before packaging. The old image remains in the module for backups.
+
+## v1.5.4 — Second-floor player perspectives
+
+Adds ten wide 1672 × 941 WebP illustrations (stairs, Grand Balcony and all eight enclosed rooms), packaged locally under `assets/perspectives/second-floor/`. They appear as individually numbered image pages in **Thousandfold — Second Floor: Player Perspectives** in the Journal directory. The new journal imports automatically for GMs on world load, independently of the scene/actor importer. It is GM-only by default; use Foundry's Show Players action on the desired image/page (or image popout) when the party enters an area. Do not give players permission to the entire journal unless you want them to browse all rooms. The journal contains images only, no GM encounter text or artifact-ownership explanation.
+
+Manual retry: `await LibraryThousandfold.importPlayerPerspectives()`. Existing imported journals, maps, NPCs and other documents are untouched. Repeated imports reuse the source-tagged journal and preserve edits. The artwork is atmospheric player-facing concept art, not a measured view of the tactical map.
+
+[Shared artwork backup](https://drive.google.com/drive/folders/1WL6qT52wdC3Kx0UPyYPWN31iibjU1LJ1). Regression tests verify ten unique titled images, file checksums, GM-only default ownership and duplicate prevention. Live Foundry UI testing remains necessary.

@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "01-top-of-the-stairs",
+    "title": "01 — Top of the Stairs",
+    "file": "assets/perspectives/second-floor/01-top-of-the-stairs.webp",
+    "sha256": "d9715dd4ae2ff5bd25bfd0b801d9ca42069cc7fddaa7c58e224f9979a8625699"
+  },
+  {
+    "slug": "02-grand-balcony",
+    "title": "02 — Grand Balcony",
+    "file": "assets/perspectives/second-floor/02-grand-balcony.webp",
+    "sha256": "ea382e202d6796deec3c118da135c5a99e9786083be0b7205267ae8585569d31"
+  },
+  {
+    "slug": "03-restricted-archives",
+    "title": "03 — Restricted Archives",
+    "file": "assets/perspectives/second-floor/03-restricted-archives.webp",
+    "sha256": "ec0b000cea9c3b40d21fb9041cf1e2ea7383931c211a8d516e8299632dee15db"
+  },
+  {
+    "slug": "04-room-of-stolen-minutes",
+    "title": "04 — Room of Stolen Minutes",
+    "file": "assets/perspectives/second-floor/04-room-of-stolen-minutes.webp",
+    "sha256": "5fd34b86bf54cdc6e46824bd60a2c009ed228b2908b663b2c8b27952b51e6dc0"
+  },
+  {
+    "slug": "05-hall-of-other-lives",
+    "title": "05 — Hall of Other Lives",
+    "file": "assets/perspectives/second-floor/05-hall-of-other-lives.webp",
+    "sha256": "f8bf80165344953a80e7c8adf58464f360f58db40dbc109de36188b30e3f060d"
+  },
+  {
+    "slug": "06-artifact-exhibition",
+    "title": "06 — Artifact Exhibition",
+    "file": "assets/perspectives/second-floor/06-artifact-exhibition.webp",
+    "sha256": "f025e1bcfdd19927f1ec7e542248385051c0dcc544cec7c7c07dc1ed123fa501"
+  },
+  {
+    "slug": "07-arcane-research-laboratory",
+    "title": "07 — Arcane Research Laboratory",
+    "file": "assets/perspectives/second-floor/07-arcane-research-laboratory.webp",
+    "sha256": "d68137c4cbf9ed3d1f9389c09e607d518db6973bff4434d845fe20a6eefada82"
+  },
+  {
+    "slug": "08-chamber-of-unwritten-futures",
+    "title": "08 — Chamber of Unwritten Futures",
+    "file": "assets/perspectives/second-floor/08-chamber-of-unwritten-futures.webp",
+    "sha256": "ca98a8780e25034c90716e9f29981535b8cf129a5432f3a2d1fbe57c3a65ca3c"
+  },
+  {
+    "slug": "09-oswalds-private-study",
+    "title": "09 — Oswald's Private Study",
+    "file": "assets/perspectives/second-floor/09-oswalds-private-study.webp",
+    "sha256": "77bd42c912c8216f0d0bd82c3bd7926cdca0b9e0442ac4fb56ede665500961db"
+  },
+  {
+    "slug": "10-scholars-quarters",
+    "title": "10 — Scholars' Quarters",
+    "file": "assets/perspectives/second-floor/10-scholars-quarters.webp",
+    "sha256": "ae112946509a6e4c4adfb8b8e2868893941ef38ace4786070c1f48eebb79516d"
+  }
+]
