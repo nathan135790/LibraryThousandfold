@@ -174,3 +174,7 @@ LibraryThousandfold.getSecondFloorImportReport() // details of most recent full 
 ```
 
 The report is session-local; incomplete imports remain eligible for retry on reload. Exact-name existing inventory items are reused as before. This patch does not change map art, scene geometry, actor statistics, item descriptions, or Oswald's Temporal Strain. Mocked regression tests simulate actor/item validation failures, missing JSON, scene creation failure, retry, duplicate prevention, and preservation of existing edits. Actual Foundry/D&D5e runtime validation is still needed; report any remaining named failures.
+
+## v1.5.2 — NPC token size compatibility
+
+Corrects the Hungry Book's invalid D&D 5e actor size key `small` to `sm`. D&D 5e uses abbreviated actor size keys when looking up token dimensions; the invalid key can cause `_preCreate` to throw while reading `token`. Added a regression test for every second-floor actor size. Retains v1.5.1 scene-first import and recovery. Update from Foundry Setup, stop/relaunch the world and hard-refresh the browser if old functions remain loaded. Check `game.modules.get("library-thousandfold")?.version` and `typeof LibraryThousandfold.importSecondFloorScene` before retrying. Live Foundry confirmation remains pending; no actor stats or existing world documents are changed by this source fix.
