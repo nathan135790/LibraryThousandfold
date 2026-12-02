@@ -1,5 +1,5 @@
 import { expandSceneGeometry } from "./scene-scale.mjs";
-import { importSecondFloor, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor } from "./second-floor.js";
+import { importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor } from "./second-floor.js";
 
 const MODULE = "library-thousandfold";
 const DATA = `modules/${MODULE}/data`;
@@ -175,6 +175,8 @@ async function importAtriumFirstFloor() {
 
 async function importContent() {
   requireGm();
+  // Make F2 available even if the original gate or first-floor import fails.
+  await importSecondFloorScene();
   const [guard, librarian] = await Promise.all([
     ensureActor("scholar-guard.json"), ensureActor("librarian.json")
   ]);
@@ -245,7 +247,7 @@ async function updateItemIcons() {
   return modified;
 }
 
-globalThis.LibraryThousandfold = {importContent, importOswald, importInterior, importExpandedInterior, importAtriumFirstFloor, updateItemIcons, importSecondFloor, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor};
+globalThis.LibraryThousandfold = Object.assign(globalThis.LibraryThousandfold ?? {}, {importContent, importOswald, importInterior, importExpandedInterior, importAtriumFirstFloor, updateItemIcons, importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor});
 
 Hooks.once("ready", async () => {
   if (!game.user?.isGM || game.system.id !== "dnd5e") return;
@@ -255,9 +257,10 @@ Hooks.once("ready", async () => {
   const hasOswald = game.settings.get(MODULE, "oswaldImported") ||
     game.actors.some(actor => hasSource(actor, "oswald-pendlewick"));
   const hasAtrium = game.scenes.some(scene => hasSource(scene, "grand-library-first-floor-atrium"));
-  const hasUpper = game.scenes.some(scene => hasSource(scene, "grand-library-second-floor"));
-  if (hasGate && hasOswald && hasAtrium && hasUpper) return;
-  const hasOlderInterior = game.scenes.some(scene => ["grand-library-first-floor-expanded", "grand-library-first-floor"].includes(scene.getFlag(MODULE, "source")));
+  const upper = game.scenes.find(scene => hasSource(scene, "grand-library-second-floor"));
+  const hasUpper = !!upper;
+  const upperComplete = hasUpper && upper.getFlag(MODULE,"f2ImportComplete") === true;
+  if (hasGate && hasOswald && hasAtrium && upperComplete) return;
   const prompt = "<p>Import missing Library of the Thousandfold atrium floors, second-floor encounters, actors, items and GM tools?</p><p>Existing scenes and actors will be preserved. Stair travel is GM-controlled.</p>";
   const accepted = await Dialog.confirm({
     title: "Library of the Thousandfold — Atrium Floors",
@@ -265,11 +268,13 @@ Hooks.once("ready", async () => {
   });
   if (!accepted) return;
   try {
+    // Retry F2 before unrelated floor/gate content. A failed actor/item
+    // is reported separately and cannot suppress the scene.
+    if (!upperComplete) await importSecondFloor();
     if (!hasGate) await importContent();
     else {
       if (!hasOswald) await importOswald();
       if (!hasAtrium) await importAtriumFirstFloor();
-      if (!hasUpper) await importSecondFloor();
     }
   } catch (error) {
     console.error(`${MODULE}: atrium scene import failed`, error);

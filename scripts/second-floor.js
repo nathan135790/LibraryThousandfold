@@ -7,41 +7,117 @@ const source = (d, key) => d.getFlag(M,"source") === key;
 const findScene = id => game.scenes.find(s => source(s,id));
 const ensure = async (collection, cls, data) => collection.find(d => source(d,data.flags[M].source)) ?? await cls.create(data);
 const nameSlug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-let inFlight;
+// Scene creation deliberately precedes every optional document import.
+// Keep a separate lock so the emergency scene-only command and the full
+// importer can share one creation without making duplicate scenes.
+let inFlight, sceneInFlight, lastImportReport;
+export function importSecondFloorScene() {
+  gm();
+  const existing=findScene(F2);
+  if(existing) return Promise.resolve(existing);
+  if(sceneInFlight) return sceneInFlight;
+  sceneInFlight=(async()=>{
+    const data=await read("scenes/grand-library-second-floor.json");
+    const existing=findScene(F2);
+    if(existing) return existing;
+    const created=await Scene.create({...data,tokens:[]});
+    if(!created) throw new Error("Foundry did not create the second-floor scene.");
+    return created;
+  })().finally(()=>{sceneInFlight=undefined;});
+  return sceneInFlight;
+}
+export function getSecondFloorImportReport() { gm(); return lastImportReport; }
 export function importSecondFloor() {
-  gm(); if (inFlight) return inFlight;
-  inFlight = importAll().finally(()=>inFlight=undefined); return inFlight;
+  gm();
+  if(inFlight) return inFlight;
+  inFlight=importAll().finally(()=>{inFlight=undefined;});
+  return inFlight;
 }
 async function importAll() {
-  const [actors,items,sceneData,plan,tables,journals] = await Promise.all([
-    read("actors/second-floor-actors.json"),read("items/second-floor-items.json"),
-    read("scenes/grand-library-second-floor.json"),read("second-floor/token-plan.json"),
-    read("tables/second-floor-tables.json"),read("journals/second-floor-journals.json")]);
-  const bySource = new Map();
-  for (const a of actors) bySource.set(a.flags[M].source,await ensure(game.actors,Actor,a));
-  for (const i of items) {
-    const existing=game.items.find(x=>x.name===i.name || source(x,i.flags[M].source));
-    if (!existing) await Item.create(i);
+  const report={sceneId:null,sceneName:null,complete:false,created:{},reused:{},failures:[]};
+  lastImportReport=report;
+  const count=(kind,status)=>{report[status][kind]=(report[status][kind]??0)+1;};
+  const fail=(kind,name,error)=>{
+    const message=error?.message??String(error);
+    report.failures.push({kind,name,message});
+    console.error(M,"Import failed:",kind,name,error);
+  };
+  const attempt=async(kind,name,fn)=>{
+    try{return await fn();}
+    catch(error){fail(kind,name,error);return undefined;}
+  };
+  const load=(path)=>attempt("source file",path,()=>read(path));
+  const doc=async(kind,collection,cls,data,matchName=false)=>{
+    const existing=collection.find(d=>source(d,data.flags[M].source)||(matchName&&d.name===data.name));
+    if(existing){count(kind,"reused");return existing;}
+    const result=await cls.create(data);
+    if(!result)throw new Error("Foundry returned no created document.");
+    count(kind,"created");return result;
+  };
+  const hadScene=!!findScene(F2);
+  let scene;
+  try {scene=await importSecondFloorScene();}
+  catch(error){
+    fail("scene","Grand Library — F2",error);
+    ui.notifications.error("Thousandfold: second-floor scene failed to import. See console.");
+    throw error;
   }
-  let scene=findScene(F2);
-  if (!scene) {
-    sceneData.tokens=plan.map(p=>{const a=bySource.get(p.source),t=a.prototypeToken.toObject();delete t._id;return {...t,x:p.position[0],y:p.position[1],actorId:a.id,actorLink:false,name:a.name,disposition:0};});
-    scene=await Scene.create(sceneData);
+  report.sceneId=scene.id;report.sceneName=scene.name;
+  count("scene",hadScene?"reused":"created");
+  // Each source file and each document is independent: failed content
+  // cannot prevent the scene or other valid documents from being imported.
+  const [actors,items,plan,tables,journals]=await Promise.all([
+    load("actors/second-floor-actors.json"),load("items/second-floor-items.json"),
+    load("second-floor/token-plan.json"),load("tables/second-floor-tables.json"),
+    load("journals/second-floor-journals.json")]);
+  for(const a of actors??[])await attempt("actor",a.name,()=>doc("actor",game.actors,Actor,a));
+  for(const i of items??[])await attempt("item",i.name,()=>doc("item",game.items,Item,i,true));
+  // Track initial staff placement separately from token position. This
+  // permits retrying missing staff after a partial import, but does not
+  // respawn an NPC the GM intentionally removes after successful placement.
+  const placed=new Set(scene.getFlag(M,"f2PlacedStaff")??[]);
+  for(const p of plan??[]){
+    if(placed.has(p.source)){count("token","reused");continue;}
+    await attempt("token",p.source,async()=>{
+      const a=game.actors.find(x=>source(x,p.source));
+      if(!a)throw new Error("Required staff actor is unavailable.");
+      const existing=scene.tokens.find(t=>t.getFlag(M,"initialStaff")===p.source||t.actorId===a.id);
+      if(existing){count("token","reused");}
+      else{
+        const t=a.prototypeToken.toObject();delete t._id;
+        const data={...t,x:p.position[0],y:p.position[1],actorId:a.id,actorLink:false,name:a.name,disposition:0,
+          flags:{...(t.flags??{}),[M]:{...(t.flags?.[M]??{}),initialStaff:p.source}}};
+        const created=await scene.createEmbeddedDocuments("Token",[data]);
+        if(!created?.length)throw new Error("Foundry returned no created token.");
+        count("token","created");
+      }
+      placed.add(p.source);
+      await scene.setFlag(M,"f2PlacedStaff",[...placed]);
+    });
   }
-  for (const [name,entries] of Object.entries(tables)) {
+  for(const [name,entries] of Object.entries(tables??{})){
     const id="f2-table-"+nameSlug(name);
-    if (!game.tables.some(t=>source(t,id))) {
-      try { await RollTable.create({name,formula:"1d"+entries.length,flags:{[M]:{source:id}},results:entries.map((text,i)=>({type:CONST.TABLE_RESULT_TYPES?.TEXT??0,text,description:text,range:[i+1,i+1],weight:1,drawn:false}))}); }
-      catch(e){ console.warn(M,"RollTable import failed",name,e); }
-    }
+    await attempt("roll table",name,()=>doc("roll table",game.tables,RollTable,{
+      name,formula:"1d"+entries.length,flags:{[M]:{source:id}},
+      results:entries.map((text,i)=>({type:CONST.TABLE_RESULT_TYPES?.TEXT??0,text,description:text,range:[i+1,i+1],weight:1,drawn:false}))
+    }));
   }
-  for (const [name,content] of Object.entries(journals)) {
+  for(const [name,content] of Object.entries(journals??{})){
     const id="f2-journal-"+nameSlug(name);
-    if (!game.journal.some(j=>source(j,id))) await JournalEntry.create({name:"Thousandfold — "+name,ownership:{default:0},flags:{[M]:{source:id}},pages:[{name,type:"text",text:{content:"<p>"+content+"</p>",format:1},ownership:{default:0}}]});
+    await attempt("journal",name,()=>doc("journal",game.journal,JournalEntry,{
+      name:"Thousandfold — "+name,ownership:{default:0},flags:{[M]:{source:id}},
+      pages:[{name,type:"text",text:{content:"<p>"+content+"</p>",format:1},ownership:{default:0}}]
+    }));
   }
   const macro={name:"Thousandfold — Library GM Controls",type:"script",command:"LibraryThousandfold.openLibraryPanel()",ownership:{default:0},flags:{[M]:{source:"f2-control-macro"}}};
-  await ensure(game.macros,Macro,macro);
-  ui.notifications.info("Thousandfold: second floor and encounter content imported. Existing scene edits preserved.");
+  await attempt("macro",macro.name,()=>doc("macro",game.macros,Macro,macro));
+  await attempt("scene flag","f2ImportComplete",()=>scene.setFlag(M,"f2ImportComplete",report.failures.length===0));
+  report.complete=report.failures.length===0;
+  console.info(M,"Second-floor import report",report);
+  if(report.failures.length){
+    console.table(report.failures);
+    ui.notifications.warn("Thousandfold: second-floor scene is available; "+report.failures.length+" content import issue(s). See console; retry missing content.");
+  }else ui.notifications.info("Thousandfold: second floor and encounter content imported. Existing scene edits preserved.");
   return scene;
 }
 const destinations={main_stair:{f1:[3958,4725],f2:[4010,3797]},book_elevator:{f1:[3125,4710],f2:[3125,3876]},staff_spiral:{f1:[4932,4710],f2:[4948,3876]}};

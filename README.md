@@ -160,3 +160,17 @@ Adds a separate 8000 × 5400 scene (80 × 54 five-foot squares, 100 px/grid) ali
 - Import missing content from the GM prompt or `await LibraryThousandfold.importSecondFloor()`. Repeat imports reuse source flags and exact-name items. F1 can be imported with `importAtriumFirstFloor()`.
 - Run **Thousandfold — Library GM Controls** to roll encounters privately, record alert state, spawn a creature near a selected token, use existing Oswald controls, or move selected tokens between floors via grand staircase, elevator or staff spiral. Travel is explicit GM action, not automatic region teleportation. Confirm clear landing, avoid active combat, inspect destination and activate the scene for players if desired. Security alert does not automatically modify doors. Mirror and other room encounters use journal instructions and roll tables rather than clickable tiles.
 - Static tests check source counts, image references and scene bounds. No live Foundry instance was available; test import, walls, light behavior, token transfer and activity compatibility in a backup world before running a session.
+
+## v1.5.1 — Second-floor import recovery
+
+Fixes a confirmed weakness in the v1.5.0 importer: it could stop on any invalid actor/item or missing optional JSON before creating the scene. The scene is now imported first, with no dependency on actor/item data. Remaining documents are imported independently; errors are reported by name to the GM console and do not block other valid content. Existing scenes, actors, items and token locations are preserved; initial staff placement is tracked to avoid respawning removed NPCs after successful placement. Legacy v1.5.0 scenes with unmarked staff tokens are recognized by actor ID; missing initial staff may be placed on first migration.
+
+Update the module, reload as GM, and accept the import/retry prompt. If necessary run:
+
+```js
+await LibraryThousandfold.importSecondFloor() // full import / retry missing content
+await LibraryThousandfold.importSecondFloorScene() // scene only, emergency fallback
+LibraryThousandfold.getSecondFloorImportReport() // details of most recent full import
+```
+
+The report is session-local; incomplete imports remain eligible for retry on reload. Exact-name existing inventory items are reused as before. This patch does not change map art, scene geometry, actor statistics, item descriptions, or Oswald's Temporal Strain. Mocked regression tests simulate actor/item validation failures, missing JSON, scene creation failure, retry, duplicate prevention, and preservation of existing edits. Actual Foundry/D&D5e runtime validation is still needed; report any remaining named failures.
