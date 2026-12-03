@@ -31,7 +31,9 @@ async function ensureActor(filename) {
   const data = await loadJson(`actors/${filename}`);
   const source = data.flags?.[MODULE]?.source;
   if (!source) throw new Error(`Missing library-thousandfold source flag in ${filename}`);
-  return game.actors.find(actor => hasSource(actor, source)) ?? await Actor.create(data);
+  const actor = game.actors.find(actor => hasSource(actor, source)) ?? await Actor.create(data);
+  await globalThis.LibraryThousandfold?.configureGeneratedActor?.(actor);
+  return actor;
 }
 function makeToken(actor, x, y) {
   const token = actor.prototypeToken.toObject();

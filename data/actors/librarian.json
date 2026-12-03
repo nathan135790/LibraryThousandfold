@@ -1,9 +1,9 @@
 {
-  "name": "Grand Library Librarian",
+  "name": "Librarian",
   "type": "npc",
   "img": "modules/library-thousandfold/assets/portraits/librarian.webp",
   "prototypeToken": {
-    "name": "Grand Library Librarian",
+    "name": "Librarian",
     "texture": {
       "src": "modules/library-thousandfold/assets/tokens/librarian.webp",
       "scaleX": 1,

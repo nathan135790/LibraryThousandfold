@@ -1,8 +1,8 @@
 {
   "id": "library-thousandfold",
   "title": "Library of the Thousandfold — Grand Gate & Two Atrium Floors",
-  "description": "Grand Gate, aligned 80×54 atrium scenes, second-floor encounter content, GM travel and controls, and Oswald’s existing Temporal Strain. Includes ten titled second-floor player-perspective images.",
-  "version": "1.5.4",
+  "description": "Grand Gate, aligned 80×54 atrium scenes, second-floor encounter content, GM travel and controls, and Oswald’s existing Temporal Strain. Includes ten titled second-floor player-perspective images. Optional Foundry Token Generator staff profiles.",
+  "version": "1.5.5",
   "authors": [
     {
       "name": "Library of the Thousandfold Campaign"
@@ -18,9 +18,19 @@
         "id": "dnd5e",
         "type": "system"
       }
+    ],
+    "recommends": [
+      {
+        "id": "foundry-token-generator",
+        "type": "module",
+        "compatibility": {
+          "minimum": "0.1.0"
+        }
+      }
     ]
   },
   "esmodules": [
+    "scripts/token-generator.mjs",
     "scripts/import.js",
     "scripts/temporal.js",
     "scripts/player-perspectives.mjs"

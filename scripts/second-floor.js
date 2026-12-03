@@ -70,7 +70,11 @@ async function importAll() {
     load("actors/second-floor-actors.json"),load("items/second-floor-items.json"),
     load("second-floor/token-plan.json"),load("tables/second-floor-tables.json"),
     load("journals/second-floor-journals.json")]);
-  for(const a of actors??[])await attempt("actor",a.name,()=>doc("actor",game.actors,Actor,a));
+  for(const a of actors??[])await attempt("actor",a.name,async()=>{
+    const actor=await doc("actor",game.actors,Actor,a);
+    await globalThis.LibraryThousandfold?.configureGeneratedActor?.(actor);
+    return actor;
+  });
   for(const i of items??[])await attempt("item",i.name,()=>doc("item",game.items,Item,i,true));
   // Track initial staff placement separately from token position. This
   // permits retrying missing staff after a partial import, but does not

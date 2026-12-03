@@ -200,3 +200,28 @@ Adds ten wide 1672 × 941 WebP illustrations (stairs, Grand Balcony and all eigh
 Manual retry: `await LibraryThousandfold.importPlayerPerspectives()`. Existing imported journals, maps, NPCs and other documents are untouched. Repeated imports reuse the source-tagged journal and preserve edits. The artwork is atmospheric player-facing concept art, not a measured view of the tactical map.
 
 [Shared artwork backup](https://drive.google.com/drive/folders/1WL6qT52wdC3Kx0UPyYPWN31iibjU1LJ1). Regression tests verify ten unique titled images, file checksums, GM-only default ownership and duplicate prevention. Live Foundry UI testing remains necessary.
+
+
+## v1.5.5 — Optional Foundry Token Generator integration
+
+Install [Foundry Token Generator](https://github.com/nathan135790/foundry-token-generator) separately (development API 0.1.0 or a compatible later version) and enable both modules in a Foundry V13 test world. The generator currently has no published release manifest; use its documented development installation instructions and CI artifact. This library still works normally without it, including on supported older Foundry versions.
+
+In Foundry's Module Settings, enable **Automatic NPC generation** for Foundry Token Generator. It is off by default and this library never enables it without your consent. Reload the world. The library registers two profiles, `library-thousandfold:librarian` and `library-thousandfold:guard`, on every client. The GM automatically assigns them to unlinked, source-tagged, still-generic librarians and guards from both floors. Newly imported eligible actors also receive assignments. Existing custom assignments, disabled assignments, renamed actors, permanent NPCs and Oswald are not overwritten.
+
+Drag a generic Librarian or Scholar Guard from the Actors directory onto the scene as GM. Newly placed tokens use the central generator for names, token art and matching synthetic actor portraits. Scene-level duplicate prevention is the default. The original actor statistics and inventory remain intact. Existing placed tokens and scene geometry are not migrated or regenerated. Legacy male/female second-floor actor records are retained for backwards compatibility with scene references; they share the role profiles. Fresh first-floor librarian imports use the generic Librarian label. Initial staff embedded during scene creation are not guaranteed to run the generator hook; drag new tokens for a reliable test.
+
+**Current art limitation:** only one female librarian and one female guard token/portrait pair are present in this repository. They are explicitly tagged female/human; the module will not assign male names to them. Both male and female name rules/pools are provided, but male names and visual variation require additional matching artwork. Do not relabel existing artwork. Add another entry to the appropriate image pool using the generator's world JSON configuration (use the same pool ID to override the registered default; preserve the existing entry). For example, after placing your own male librarian images in your Foundry data folder, merge this pool into the existing world bundle:
+
+```json
+{
+  "id": "library-thousandfold:librarian-images",
+  "entries": [
+    {"path":"modules/library-thousandfold/assets/tokens/librarian.webp","portrait":"modules/library-thousandfold/assets/portraits/librarian.webp","weight":1,"attributes":{"gender":"female","ancestry":"human"}},
+    {"path":"npc-images/librarian_male_01.webp","portrait":"npc-images/librarian_male_01.webp","weight":1,"attributes":{"gender":"male","ancestry":"human"}}
+  ]
+}
+```
+
+The guard pool is `library-thousandfold:guard-images`. Paths in the example's second entry are illustrative and must exist. Register additional artwork through world overrides instead of editing the central engine. To customize name pools, override `library-thousandfold:male-names`, `library-thousandfold:female-names`, or `library-thousandfold:neutral-names`. No new campaign canon is implied by the sample names.
+
+GM troubleshooting: run `await LibraryThousandfold.configureLibraryTokenGenerator()` to retry assigning existing eligible actors; check the generator dashboard for the registered profiles. The generator's automatic setting, an unlinked prototype token and an enabled assignment are required. To opt out, disable or change the actor's assignment using the generator API. No runtime compatibility is claimed until tested in an actual Foundry world.
