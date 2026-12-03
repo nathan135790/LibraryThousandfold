@@ -1,4 +1,3 @@
-import { expandSceneGeometry } from "./scene-scale.mjs";
 import { importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor } from "./second-floor.js";
 
 import { upgradeSecondFloorMap, promptSecondFloorMapUpgrade } from "./second-floor-map.js";
@@ -10,8 +9,6 @@ Hooks.once("init", () => {
   for (const [key, name, hint] of [
     ["contentImported", "Gate content imported", "Tracks the original entrance scene and NPCs."],
     ["oswaldImported", "Oswald imported", "Tracks the time scholar."],
-    ["interiorImported", "Library interior imported", "Tracks the first-floor scene and its staff actors."],
-    ["expandedInteriorImported", "Expanded library imported", "Tracks the larger, token-friendly first-floor scene."],
     ["atriumInteriorImported", "First-floor atrium imported", "Tracks redesigned first floor with stair/lift/spiral connections."]
   ]) game.settings.register(MODULE, key, {name, hint, scope: "world", config: false, type: Boolean, default: false});
 });
@@ -50,97 +47,6 @@ async function importOswald() {
   ui.notifications.info("Thousandfold: Oswald Pendlewick is available in Actors.");
   return actor;
 }
-async function importInterior() {
-  requireGm();
-  const [librarian, guard, clerk, conservator, head, warden, oswald] = await Promise.all([
-    ensureActor("librarian.json"),
-    ensureActor("scholar-guard.json"),
-    ensureActor("mail-clerk.json"),
-    ensureActor("restoration-conservator.json"),
-    ensureActor("head-librarian.json"),
-    ensureActor("vault-warden.json"),
-    ensureActor("oswald-pendlewick.json")
-  ]);
-  let scene = game.scenes.find(scene => hasSource(scene, "grand-library-first-floor"));
-  if (!scene) {
-    const sceneData = await loadJson("scenes/grand-library-first-floor.json");
-    // Coordinates are expressed in the 3072 × 2048 scene resolution.
-    // Do not station Oswald in the office or vault: he blends into the public stacks.
-    const tokenPlan = [
-      [guard, 1420, 1690], [guard, 1980, 1680],        // Entry / hall watch
-      [librarian, 1250, 990], [librarian, 255, 960], // Central stacks / Quiet Study 1
-      [librarian, 360, 1650],                        // Reception
-      [clerk, 1360, 210],                           // Mail Room
-      [conservator, 205, 590],                       // Restoration Workshop
-      [head, 2815, 595],                            // Head Librarian's Office
-      [warden, 2030, 235],                          // Security Room (outside vault)
-      [oswald, 1470, 1130]                           // Inconspicuous scholar near stacks
-    ];
-    scene = await Scene.create({ ...sceneData,
-      tokens: tokenPlan.map(([actor, x, y]) => makeToken(actor, x, y)) });
-  }
-  await game.settings.set(MODULE, "interiorImported", true);
-  ui.notifications.info("Thousandfold: the first-floor library scene and staff are available.");
-  return scene;
-}
-
-/**
- * Import a spacious two-times-linear-scale library scene. Grid size remains
- * 128 pixels / 5 feet: a Medium creature remains one square while the library
- * gains 48 x 32 walkable grid cells instead of 24 x 16.
- *
- * If the old library already exists in this world, duplicate its CURRENT
- * geometry, tokens, lights, and adjustments before scaling. Never overwrite it.
- */
-async function importExpandedInterior() {
-  requireGm();
-  const exists = game.scenes.find(scene => hasSource(scene, "grand-library-first-floor-expanded"));
-  if (exists) return exists;
-  const previous = game.scenes.find(scene => hasSource(scene, "grand-library-first-floor"));
-  let sceneData;
-  if (previous) {
-    // Copy any in-world changes: staff tokens, walls, doors, custom lighting.
-    sceneData = expandSceneGeometry(previous.toObject(), 2);
-    delete sceneData._id;
-    delete sceneData._stats;
-    delete sceneData.thumb; // Let Foundry regenerate the thumbnail.
-    sceneData.active = false;
-  } else {
-    sceneData = await loadJson("scenes/grand-library-first-floor-expanded.json");
-    const [librarian, guard, clerk, conservator, head, warden, oswald] = await Promise.all([
-      ensureActor("librarian.json"), ensureActor("scholar-guard.json"),
-      ensureActor("mail-clerk.json"), ensureActor("restoration-conservator.json"),
-      ensureActor("head-librarian.json"), ensureActor("vault-warden.json"),
-      ensureActor("oswald-pendlewick.json")
-    ]);
-    const tokenPlan = [
-      [guard, 1420, 1690], [guard, 1980, 1680],
-      [librarian, 1250, 990], [librarian, 255, 960],
-      [librarian, 360, 1650], [clerk, 1360, 210],
-      [conservator, 205, 590], [head, 2815, 595],
-      [warden, 2030, 235], [oswald, 1470, 1130]
-    ];
-    sceneData.tokens = tokenPlan.map(([actor, x, y]) => makeToken(actor, 2*x, 2*y));
-  }
-  sceneData.name = "Library of the Thousandfold — Grand Library (Expanded)";
-  sceneData.navName = "Grand Library — Expanded";
-  sceneData.navigation = true;
-  sceneData.flags = {
-    ...(sceneData.flags ?? {}),
-    [MODULE]: {
-      ...(sceneData.flags?.[MODULE] ?? {}),
-      source: "grand-library-first-floor-expanded",
-      expansionFactor: 2,
-      expandedFrom: previous?.id ?? null
-    }
-  };
-  const created = await Scene.create(sceneData);
-  await game.settings.set(MODULE, "expandedInteriorImported", true);
-  ui.notifications.info("Thousandfold: expanded library scene imported (48 × 32 squares). Existing library scene preserved.");
-  return created;
-}
-
-
 /**
  * First floor atrium redesign, visually aligned to the second-floor v2 concept.
  * Import as a SEPARATE scene so an established campaign is never overwritten.
@@ -251,7 +157,7 @@ async function updateItemIcons() {
   return modified;
 }
 
-globalThis.LibraryThousandfold = Object.assign(globalThis.LibraryThousandfold ?? {}, {importContent, importOswald, importInterior, importExpandedInterior, importAtriumFirstFloor, updateItemIcons, importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor, upgradeSecondFloorMap});
+globalThis.LibraryThousandfold = Object.assign(globalThis.LibraryThousandfold ?? {}, {importContent, importOswald, importAtriumFirstFloor, updateItemIcons, importSecondFloor, importSecondFloorScene, getSecondFloorImportReport, openLibraryPanel, travelLibrary, setLibraryAlert, libraryRoll, spawnLibraryActor, upgradeSecondFloorMap});
 
 Hooks.once("ready", async () => {
   if (!game.user?.isGM || game.system.id !== "dnd5e") return;

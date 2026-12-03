@@ -1,6 +1,12 @@
-# Library of the Thousandfold — FoundryVTT Module (v1.2.0)
+# Library of the Thousandfold — FoundryVTT Module (v1.5.6)
 
-Contains **two** linked campaign locations: the previously created **Grand Gate** entrance and the new **Grand Library — First Floor** (3072×2048 WebP). Existing actor art and Oswald Pendlewick are preserved.
+Contains three active scenes: **Grand Gate**, **First Floor (Atrium)** and **Second Floor**. Both interior floors use an 80 × 54 five-foot grid. Existing actors, encounters, player perspectives, GM travel and optional Token Generator integration are preserved.
+
+## v1.5.6 — Retire superseded first-floor scenes
+
+The original 24 × 16 First Floor and its 48 × 32 Expanded variant are no longer shipped as scene templates or available through their legacy import functions. New and existing worlds can import the supported atrium floors and gate with `await LibraryThousandfold.importContent()`; `await LibraryThousandfold.importAtriumFirstFloor()` imports just the current first floor. No world documents are automatically deleted, renamed or overwritten. The original first-floor background WebP remains packaged so previously imported scenes continue to render. Back up or export any customized old scene before manually removing it from the Foundry Scenes directory.
+
+The sections below are historical release notes; references to `importInterior()` and `importExpandedInterior()` apply to earlier versions only.
 
 ## What is new in v1.2.0
 
